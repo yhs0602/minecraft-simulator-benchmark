@@ -29,13 +29,16 @@ class MineRLTreeWrapper(gymnasium.Wrapper):
     ) -> tuple[WrapperObsType, SupportsFloat, bool, bool, dict[str, Any]]:
         action = {}
         # print(f"{action=}")
-        action["forward"] = input_action[0]
-        action["back"] = input_action[1]
-        action["left"] = input_action[2]
-        action["right"] = input_action[3]
-        action["jump"] = input_action[4]
-        action["sneak"] = input_action[5]
-        action["sprint"] = input_action[6]
+        # Movement keys are ignored (the action space keeps its shape). A random agent
+        # that moves falls or drowns, and the simulators handle death differently.
+        # Only the camera and attack reach the game, so the view stays in one place.
+        action["forward"] = 0
+        action["back"] = 0
+        action["left"] = 0
+        action["right"] = 0
+        action["jump"] = 0
+        action["sneak"] = 0
+        action["sprint"] = 0
         action["attack"] = input_action[7]
         action["camera"] = [
             (input_action[8] - 12) * 15,

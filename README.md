@@ -36,7 +36,7 @@ The `optimized_render`, `optimized_render_ppo`, `optimized_sbx-ppo` and `optimiz
 | Time | 1000, daylight cycle stopped | |
 | Difficulty | hard | MineRL always creates hard worlds |
 | HUD | shown | |
-| Actions | the same `MultiDiscrete` wrapper | |
+| Actions | the same `MultiDiscrete` wrapper | Only camera and attack reach the game. Movement keys are ignored so a random PPO agent cannot fall or drown, and chunk loading while moving is not measured. |
 
 Not matched: MineRL ships `options.txt` with vsync on and `maxFps:120` (CraftGround turns vsync off with no limit), and shows the vanilla tutorial popup. MineRL is run as shipped.
 
