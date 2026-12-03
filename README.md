@@ -17,7 +17,7 @@ While CraftGround shows significant performance improvements in certain scenario
 
 ## Configurations
 - Targets: Malmö (MineRL 1.0) vs CraftGround 2.9.1 RAW vs CraftGround 2.9.1 ZeroCopy
-- Minecraft versions: MineRL 1.0 runs 1.16.5. CraftGround runs 1.16.5 (same-version comparison), 1.21 (default), 26.2 and 26.3.
+- Minecraft versions: MineRL 1.0 runs 1.16.5 ([MineRL versions](https://github.com/minerllabs/minerl/blob/cdeae668c2f334e3c9117adf651b5a94436b45f8/docs/source/notes/versions.rst)). CraftGround runs 1.16.5 (same-version comparison), 1.21 (default), 26.2 and 26.3.
 - Steps: 50,000 measured, after 2,048 warmup steps
 - Image size: 64x64, 114x64, 640x360
 - Loads: `simulation`, `render` (records video), `ppo`, `render_ppo` (SB3), `optimized_ppo` (CraftGround, observations stay tensors), `sbx-ppo`, `render_sbx-ppo` (SBX)
@@ -102,8 +102,34 @@ pip install --upgrade git+https://github.com/DLR-RM/stable-baselines3.git # To e
 vglrun python experiments/minerl044_exp.py --image_width 64x64 --load simulation
 ```
 
+## Results (CraftGround 2.9.1, 2026-12-02)
+Ubuntu 24.04, RTX 3060, headless Xvfb with EGL, torch 2.11.0+cu128. Median FPS (min-max) over 5 seeds; every run is in [results/fps.csv](results/fps.csv). CraftGround 1.21 runs on different terrain, so only the 1.16.5 rows compare the same Minecraft version with MineRL. The `simulation` load does not record frames, unlike the Render loads in the earlier results below, so the two sets measure different workloads.
+
+### Simulation
+
+| Target | 64x64 | 640x360 |
+| --- | --- | --- |
+| MineRL 1.0 (1.16.5) | 131.7 (125-142) | 127.4 (119-136) |
+| CraftGround 1.16.5 RAW | 262.5 (205-271) | 177.5 (75-201) |
+| CraftGround 1.21 RAW | 236.1 (210-239) | 165.0 (133-174) |
+| CraftGround 1.21 ZeroCopy | 219.6 (204-228) | 207.9 (195-227) |
+
+### PPO (SB3; ZeroCopy uses `optimized_ppo`)
+
+| Target | 64x64 | 640x360 |
+| --- | --- | --- |
+| MineRL 1.0 (1.16.5) | 73.9 (65-79) | 33.2 (31-34) |
+| CraftGround 1.16.5 RAW | 154.8 (147-155) | 46.0 (29-46) |
+| CraftGround 1.21 RAW | 118.0 (116-120) | 46.8 (47-47) |
+| CraftGround 1.21 ZeroCopy | 114.7 (102-142) | 56.2 (51-57) |
+
+### Reading these numbers
+- **GPU clocks were not locked.** The driver's power management was left on, and the GPU often stayed in a low power state (P8/P5) during runs. In six extra 640x360 runs of CraftGround 1.16.5 (12,288 steps each), one reached 87 FPS and the other five 183-202 FPS; the slow one had the lowest average memory clock (728 MHz against 1101-2464 MHz). The same seed was fast in its other run. This is a correlation: clocks were not locked to confirm it. It is the likely reason for the wide ranges above.
+- In one PPO run (CraftGround 1.16.5, 64x64, seed 2) the player died and stayed on the death screen for 24,461 of the 50,176 steps (`dead_steps`). The cause of death was not identified.
+- Memory use was not measured.
+
 ## Earlier results (CraftGround 2.x before 2.9, Minecraft 1.21 vs MineRL)
-These numbers predate the setup above: different machines, versions, spawn positions and measurement code. Do not compare them with new `results/fps.csv` rows.
+The CUDA 9-seed table below is the one reported in the CraftGround paper ([IEEE Access, 2026](https://doi.org/10.1109/ACCESS.2026.3690228)). These results were measured with a different setup (machine, versions, loads, spawn positions and measurement code), so they are not directly comparable with the `results/fps.csv` rows above.
 
 CUDA, 9 seeds: charts.
 ![64x64](images/64x64-middle9.png)
