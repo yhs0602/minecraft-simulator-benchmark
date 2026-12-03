@@ -16,29 +16,56 @@ While CraftGround shows significant performance improvements in certain scenario
 
 
 ## Configurations
-- Targets: Malmö(MineRL 0.4.4, MineRL 1.0.0) vs Craftground RAW vs Craftground ZeroCopy
-- Steps: 100_000
-- Image Width:
-    - 64 x 64
-    - 114 x 64
-    - 640 x 360
-- Settings
-    - (Simulation)
-    - (Simulation + Render)
-    - (Simulation + PPO)
-    - (Simulation + Render + PPO)
-    - (Simulation + Optimized Render)
-    - (Simulation + Optimized PPO)
-    - (Simulation + Optimized Render + Optimized PPO)
-- Metrics
-    - FPS
-    - Memory Usage
+- Targets: Malmö (MineRL 1.0) vs CraftGround 2.9.1 RAW vs CraftGround 2.9.1 ZeroCopy
+- Minecraft versions: MineRL 1.0 runs 1.16.5 ([MineRL versions](https://github.com/minerllabs/minerl/blob/cdeae668c2f334e3c9117adf651b5a94436b45f8/docs/source/notes/versions.rst)). CraftGround runs 1.16.5 (same-version comparison), 1.21 (default), 26.2 and 26.3.
+- Steps: 50,000 measured, after 2,048 warmup steps
+- Image size: 64x64, 114x64, 640x360
+- Loads: `simulation`, `render` (records video), `ppo`, `render_ppo` (SB3), `optimized_ppo` (CraftGround, observations stay tensors), `sbx-ppo`, `render_sbx-ppo` (SBX)
+- Metric: FPS = measured environment steps / wall-clock seconds, PPO updates included. Memory is not measured.
 
+The `optimized_render`, `optimized_render_ppo`, `optimized_sbx-ppo` and `optimized_render_sbx-ppo` loads were removed: they either could not run or ran the same code as the unoptimized load.
+
+### What is matched between the simulators
+
+| Setting | Value | Note |
+| --- | --- | --- |
+| World seed | 12345 | `--world-seed` |
+| Start position | 1.16.5: 338.5, 71, 826.5 (yaw 0, pitch 0) | MineRL's spawn for that seed. CraftGround 1.21 starts at its own fixed point (101.5, 144, -30.5): its terrain differs, so its view is not the same as MineRL's. 26.2 and 26.3 have no fixed start yet. Update `STARTS` when changing the seed. |
+| Render distance | 12 | MineRL's default |
+| FOV | 70 | |
+| Time | 1000, daylight cycle stopped | |
+| Difficulty | hard | MineRL always creates hard worlds |
+| HUD | shown | |
+| Actions | the same `MultiDiscrete` wrapper | Only camera and attack reach the game. Movement keys are ignored so a random PPO agent cannot fall or drown, and chunk loading while moving is not measured. |
+
+Not matched: MineRL ships `options.txt` with vsync on and `maxFps:120` (CraftGround turns vsync off with no limit), and shows the vanilla tutorial popup. MineRL is run as shipped.
 
 ## Environment Setup
-- Conda, python=3.11
-- Ubuntu Ubuntu 18.04.6 LTS, cuda driver version 525.105.17, NVIDIA GeForce RTX 3090 Ti, VirtualGL, RAM 188GB, AMD Ryzen Threadripper 3960X 24-Core Processor
-- Apple M1 Pro, single process at once,  single process at once, normal load (not strict setting)
+Both environments are locked with [Pixi](https://pixi.sh) 0.85 or later (`pixi.toml`, `pixi.lock`).
+
+```bash
+# CraftGround (Linux x86_64 with CUDA, or Apple Silicon)
+pixi install --locked
+pixi run python -m experiments.craftground_exp --mode raw --mc-version 1.16.5 --image_width 64x64 --load simulation
+```
+
+```bash
+# MineRL 1.0 (Linux only). install-minerl builds Minecraft from source at a pinned commit and takes several minutes.
+pixi install --locked -e minerl
+pixi run -e minerl install-minerl
+pixi run -e minerl python -m experiments.minerl100_exp --image_width 64x64 --load simulation
+```
+
+`./run_matrix.sh` runs the whole comparison and resumes where it stopped. Each row records `resets` and `dead_steps`; a dead player or a new episode changes what is rendered.
+
+Results are appended to `results/fps.csv` (`--output` to change it). Add `--wandb --wandb-entity <you>` to also log to Weights & Biases.
+
+SBX and JAX are not in the locked environments; the `sbx` loads need `sbx-rl` and `jax` installed on top.
+
+### Headless Linux
+Both simulators need a display that renders on the GPU. The conda GLEW in the CraftGround environment is a GLX build, so with an EGL-only GLFW it fails with `GLEW not initialized`. The checks on Ubuntu 24.04 used Xvfb with EGL builds of GLFW and GLEW (`-Dorg.lwjgl.glfw.libname=...` in `JAVA_TOOL_OPTIONS`, and `LD_PRELOAD` for GLEW). VirtualGL (below) is the other option; it was not re-checked with this version.
+
+MineRL 0.4.4 is not part of the locked environments. The notes below are from the earlier measurements.
 
 ### MineRL 0.4.4 (exp_minerl044, on Ubuntu 18.04.6 LTS)
 This may help solving issues such as https://github.com/minerllabs/minerl/issues/788.
@@ -72,71 +99,44 @@ pip install -r requirements.txt
 pip install .
 pip install wandb tensorboard moviepy stable-baselines3
 pip install --upgrade git+https://github.com/DLR-RM/stable-baselines3.git # To ensure correct video rendering
-vglrun python experiments/minerl044.py --image_width 64x64 --load simulation
+vglrun python experiments/minerl044_exp.py --image_width 64x64 --load simulation
 ```
 
-### MineRL 1.0.0 (exp_minerl100)
-Installing MineRL 1.0.0 is much easier than 0.4.4.
-```bash
-conda create -n exp_minerl100 python=3.11
-conda activate exp_minerl100
-conda install conda-forge::openjdk=8
-pip install git+https://github.com/minerllabs/minerl
-pip install wandb tensorboard moviepy stable-baselines3
-pip install --upgrade git+https://github.com/DLR-RM/stable-baselines3.git # To ensure correct video rendering
-conda install -c anaconda cudnn # for ppo
-# On cuda devices
-pip install jax[cuda]
-# On apple devices
-pip install jax-metal
-vglrun python experiments/minerl100_exp.py --image_width 64x64 --load simulation
-```
+## Results (CraftGround 2.9.1, 2026-12-02)
+Ubuntu 24.04, RTX 3060, headless Xvfb with EGL, torch 2.11.0+cu128. Median FPS (min-max) over 5 seeds; every run is in [results/fps.csv](results/fps.csv). CraftGround 1.21 runs on different terrain, so only the 1.16.5 rows compare the same Minecraft version with MineRL. The `simulation` load does not record frames, unlike the Render loads in the earlier results below, so the two sets measure different workloads.
 
-### MineRL 1.0.0 on MacOS
-We should apply  https://github.com/MineDojo/MineDojo/pull/56/ to make it work on MacOS.
-```gradle
-    def schemaIndexFile = new File('src/main/resources/schemas.index')
-```
-to
-```gradle
-    def schemaIndexFile = new File("$projectDir/src/main/resources/schemas.index")
-```
-or use the patched version:
-```
-pip install git+https://github.com/yhs0602/minerl  
-```
+### Simulation
 
-### Craftground
-Latest cmake is required for Craftground to ensure it find the cuda libraries correctly.
-```bash
-conda create -n exp_craftground python=3.11
-conda activate exp_craftground
-conda install conda-forge::openjdk=21 conda-forge::cmake conda-forge::glew conda-forge::libpng conda-forge::libzlib conda-forge::libopengl conda-forge::libflite
-pip install craftground
-pip install wandb tensorboard moviepy stable-baselines3
-pip install --upgrade git+https://github.com/DLR-RM/stable-baselines3.git # To ensure correct video rendering
-# Test SBX, install JAX and Jaxlib
-pip install jax jaxlib sbx
-# On apple, to use metal backend
-pip install jax-metal
-# On other systems, to use cuda backend
-pip install jaxlib
+| Target | 64x64 | 640x360 |
+| --- | --- | --- |
+| MineRL 1.0 (1.16.5) | 131.7 (125-142) | 127.4 (119-136) |
+| CraftGround 1.16.5 RAW | 262.5 (205-271) | 177.5 (75-201) |
+| CraftGround 1.21 RAW | 236.1 (210-239) | 165.0 (133-174) |
+| CraftGround 1.21 ZeroCopy | 219.6 (204-228) | 207.9 (195-227) |
 
-python experiments/craftground_exp.py --mode raw --image_width 64x64 --load simulation
-```
+### PPO (SB3; ZeroCopy uses `optimized_ppo`)
 
+| Target | 64x64 | 640x360 |
+| --- | --- | --- |
+| MineRL 1.0 (1.16.5) | 73.9 (65-79) | 33.2 (31-34) |
+| CraftGround 1.16.5 RAW | 154.8 (147-155) | 46.0 (29-46) |
+| CraftGround 1.21 RAW | 118.0 (116-120) | 46.8 (47-47) |
+| CraftGround 1.21 ZeroCopy | 114.7 (102-142) | 56.2 (51-57) |
 
-## Run options
-- environment: minerl044, minerl100, craftground_raw, craftground_zerocopy
-- image_width: 64x64, 114x64, 640x360
-- load: simulation, render, ppo, render_ppo, optimized_render, optimized_ppo, optimized_render_ppo
+### Reading these numbers
+- **GPU clocks were not locked.** The driver's power management was left on, and the GPU often stayed in a low power state (P8/P5) during runs. In six extra 640x360 runs of CraftGround 1.16.5 (12,288 steps each), one reached 87 FPS and the other five 183-202 FPS; the slow one had the lowest average memory clock (728 MHz against 1101-2464 MHz). The same seed was fast in its other run. This is a correlation: clocks were not locked to confirm it. It is the likely reason for the wide ranges above.
+- In one PPO run (CraftGround 1.16.5, 64x64, seed 2) the player died and stayed on the death screen for 24,461 of the 50,176 steps (`dead_steps`). The cause of death was not identified.
+- Memory use was not measured.
 
-## Experiment Results
+## Earlier results (CraftGround 2.x before 2.9, Minecraft 1.21 vs MineRL)
+The CUDA 9-seed table below is the one reported in the CraftGround paper ([IEEE Access, 2026](https://doi.org/10.1109/ACCESS.2026.3690228)). These results were measured with a different setup (machine, versions, loads, spawn positions and measurement code), so they are not directly comparable with the `results/fps.csv` rows above.
+
+CUDA, 9 seeds: charts.
 ![64x64](images/64x64-middle9.png)
 ![640x360](images/640x360-middle9.png)
 
 
-## Experiment Results (Frames Per Second, CUDA, 9 seeds)
+### Experiment Results (Frames Per Second, CUDA, 9 seeds)
 Both used vglrun to run the experiments on headless server.
 
 For PPO, used stable-baselines3 (SB3) and stable-baselines-jax (SBX). To mitigate the influence of extreme values, we applied outlier removal using the Interquartile Range (IQR) method. Data points below Q1 - 1.5 × IQR or above Q3 + 1.5 × IQR were excluded.
@@ -151,7 +151,7 @@ For PPO, used stable-baselines3 (SB3) and stable-baselines-jax (SBX). To mitigat
 | 640x360 PPO Render(SBX) | 33.8 (1.3) | 49.7 (4.1)      | 1.47x   |
 
 
-## Experiment Results (Frames Per Second, CUDA, 2 - 9 seeds, not strict setting)
+### Experiment Results (Frames Per Second, CUDA, 2 - 9 seeds, not strict setting)
 Both used vglrun to run the experiments on headless server.
 
 For PPO, used stable-baselines3. For optimized version which uses tensor directly, we are planning to implement it in the future.
@@ -174,7 +174,7 @@ For PPO, used stable-baselines3. For optimized version which uses tensor directl
 
 * Since the optimized version is not implemented on Malmö and CraftGround RAW mode, the results are the same as the non-optimized version.
 
-## Experiment Results (Frames Per Second, CUDA, SBX, 2-9 seeds)
+### Experiment Results (Frames Per Second, CUDA, SBX, 2-9 seeds)
 | Configuration            | Malmö | CraftGround RAW | CraftGround ZeroCopy | Speedup |
 | ------------------------ | ----- | --------------- | -------------------- | ------- |
 | 64x64 PPO(CPU)           | 45.6  | 131.6           |                      | 2.89x   |
@@ -187,7 +187,7 @@ For PPO, used stable-baselines3. For optimized version which uses tensor directl
 | 640x360 PPO Render(CUDA) | 34.8  | 53.2            |                      | 1.53x   |
 
 
-## Experiment Results (Frames Per Second, Apple M1 Pro, 2 seeds average)
+### Experiment Results (Frames Per Second, Apple M1 Pro, 2 seeds average)
 | Configuration      | Malmö | CraftGround RAW | CraftGround ZeroCopy | Speedup |
 | ------------------ | ----- | --------------- | -------------------- | ------- |
 | 64x64 Simul        | -     | 138             | 133.5                |         |
@@ -199,7 +199,7 @@ For PPO, used stable-baselines3. For optimized version which uses tensor directl
 | 64x64 PPO Render   |       | 27.5            | 25                   |         |
 | 640x360 PPO Render |       | 13              | 13.5                 |         |
 
-## Experiment Results (Frames Per Second, Apple M1 Pro, SBX, 2 seeds average)
+### Experiment Results (Frames Per Second, Apple M1 Pro, SBX, 2 seeds average)
 | Configuration                 | Malmö | CraftGround RAW | CraftGround ZeroCopy | Speedup |
 | ----------------------------- | ----- | --------------- | -------------------- | ------- |
 | 64x64 PPO(SBX, CPU)           |       | 133.5           | -                    |         |
@@ -369,7 +369,7 @@ pip install jax jaxlib sbx
 pip install jaxlib
 pip install git+https://github.com/yhs0602/sbx-gpu
 $env:PYTHONPATH = "."
-python experiments/craftground_exp.py --mode raw --image_width 64x64 --load simulation
+python -m experiments.craftground_exp --mode raw --image_width 64x64 --load simulation
 ```
 
 

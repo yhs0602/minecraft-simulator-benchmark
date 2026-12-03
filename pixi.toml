@@ -1,0 +1,87 @@
+[workspace]
+name = "minecraft-simulator-benchmark"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64"]
+requires-pixi = ">=0.85.0"
+
+[activation.env]
+PYTHONPATH = "$PIXI_PROJECT_ROOT"
+
+# CraftGround, from PyPI. CMake builds nothing for the core wheel; the Java runtimes build on first launch.
+[feature.craftground.dependencies]
+python = "3.11.*"
+openjdk = "21.*"
+cmake = ">=3.28,<5"
+ninja = "*"
+libpng = "*"
+
+[feature.craftground.target.linux-64.dependencies]
+cxx-compiler = "*"
+glew = "*"
+libgl-devel = "*"
+libglx-devel = "*"
+libopengl-devel = "*"
+
+[feature.craftground.pypi-dependencies]
+craftground = { version = "==2.9.1", extras = ["mc1165", "mc262", "mc263"] }
+stable-baselines3 = "*"
+tensorboard = "*"
+moviepy = "*"
+wandb = "*"
+
+[feature.craftground.target.linux-64.pypi-dependencies]
+torch = { version = "*", index = "https://download.pytorch.org/whl/cu128" }
+
+[feature.craftground.target.osx-arm64.pypi-dependencies]
+torch = "*"
+
+[feature.craftground.activation.env]
+CMAKE_GENERATOR = "Ninja"
+
+# MineRL 1.0 (Minecraft 1.16.5), the baseline. Linux only.
+[feature.minerl]
+platforms = ["linux-64"]
+
+[feature.minerl.dependencies]
+python = "3.10.*"
+openjdk = "8.*"
+pip = "*"
+setuptools = "<70"
+git = "*"
+
+[feature.minerl.pypi-dependencies]
+torch = { version = "*", index = "https://download.pytorch.org/whl/cu128" }
+stable-baselines3 = "*"
+shimmy = { version = "*", extras = ["gym-v21"] }
+tensorboard = "*"
+moviepy = "*"
+wandb = "*"
+# MineRL's requirements.txt; MineRL itself is installed by the install-minerl task.
+gym = "==0.23.1"
+numpy = ">=1.21,<1.24"
+opencv-python = "<4.9"
+tqdm = "*"
+requests = "*"
+ipython = "*"
+typing = "*"
+lxml = "*"
+psutil = "*"
+Pyro4 = "*"
+getch = "*"
+coloredlogs = "*"
+pillow = "*"
+dill = "*"
+daemoniker = "*"
+xmltodict = "==0.12.0"
+inflection = "*"
+jinja2 = "*"
+imagehash = "*"
+flaky = "*"
+pyglet = "<2"
+
+[feature.minerl.tasks]
+install-minerl = "pip install --no-deps --no-build-isolation 'git+https://github.com/minerllabs/minerl@cdeae668c2f334e3c9117adf651b5a94436b45f8'"
+
+[environments]
+default = { features = ["craftground"], no-default-feature = true }
+minerl = { features = ["minerl"], no-default-feature = true }

@@ -32,13 +32,16 @@ class TreeWrapper(gymnasium.Wrapper):
     ) -> tuple[WrapperObsType, SupportsFloat, bool, bool, dict[str, Any]]:
         action_v2 = no_op_v2()
         # print(f"{action=}")
-        action_v2["forward"] = action[0]
-        action_v2["back"] = action[1]
-        action_v2["left"] = action[2]
-        action_v2["right"] = action[3]
-        action_v2["jump"] = action[4]
-        action_v2["sneak"] = action[5]
-        action_v2["sprint"] = action[6]
+        # Movement keys are ignored (the action space keeps its shape). A random agent
+        # that moves falls or drowns, and the simulators handle death differently.
+        # Only the camera and attack reach the game, so the view stays in one place.
+        action_v2["forward"] = 0
+        action_v2["back"] = 0
+        action_v2["left"] = 0
+        action_v2["right"] = 0
+        action_v2["jump"] = 0
+        action_v2["sneak"] = 0
+        action_v2["sprint"] = 0
         action_v2["attack"] = action[7]
         action_v2["camera_pitch"] = (action[8] - 12) * 15
         action_v2["camera_yaw"] = (action[9] - 12) * 15

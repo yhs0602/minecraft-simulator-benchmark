@@ -1,0 +1,21 @@
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+/home/yhscuda/workloads/mc-bench-291/repo/.pixi/envs/minerl/lib/python3.10/runpy.py:126: RuntimeWarning: 'minerl.utils.process_watcher' found in sys.modules after import of package 'minerl.utils', but prior to execution of 'minerl.utils.process_watcher'; this may result in unpredictable behaviour
+  warn(RuntimeWarning(msg))
+step 4096: 134.5 FPS
+step 8192: 141.2 FPS
+step 12288: 142.5 FPS
+step 16384: 135.0 FPS
+step 20480: 129.0 FPS
+step 24576: 128.3 FPS
+step 28672: 129.1 FPS
+step 32768: 130.8 FPS
+step 36864: 132.0 FPS
+step 40960: 132.1 FPS
+step 45056: 131.1 FPS
+step 49152: 131.0 FPS
+RESULT {'timestamp': '2026-12-02T14:04:05+00:00', 'simulator': 'minerl', 'mc_version': '1.16.5', 'mode': 'raw', 'width': 640, 'height': 360, 'load': 'simulation', 'device': 'cuda:0', 'seed': 3, 'world_seed': 12345, 'warmup_steps': 2048, 'steps': 50000, 'seconds': '381.531', 'fps': '131.05', 'resets': 0, 'dead_steps': 0, 'platform': 'Linux', 'gpu': 'NVIDIA GeForce RTX 3060', 'craftground': '', 'minerl': '1.0.2', 'torch': '2.11.0+cu128', 'commit': '5c5306b'}

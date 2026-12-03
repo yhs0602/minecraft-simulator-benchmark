@@ -200,3 +200,7 @@ runs
 models
 ckpts/
 .DS_Store
+
+# Pixi environments and experiment outputs
+.pixi/
+videos/
