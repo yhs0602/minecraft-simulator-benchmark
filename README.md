@@ -62,6 +62,26 @@ Results are appended to `results/fps.csv` (`--output` to change it). Add `--wand
 
 SBX and JAX are not in the locked environments; the `sbx` loads need `sbx-rl` and `jax` installed on top.
 
+### PCM training demo (Minecraft 1.21)
+
+[`experiments/pcm_tone_demo.py`](experiments/pcm_tone_demo.py) trains a linear classifier to distinguish two pitches of the same Minecraft note-block sound. Minecraft plays and records every example through OpenAL loopback. The model sees a normalized spectrum from 50 ms of 44.1 kHz, 16-bit stereo PCM in `obs["full"].audio_waveform`. The demo randomizes playback volume and records separate clips for training (48) and evaluation (24).
+
+Use a CraftGround checkout that includes [PCM capture from PR #115](https://github.com/yhs0602/CraftGround/pull/115) (`4b0cf28` or newer with PCM support). The locked CraftGround 2.9.1 package predates PCM capture. From the benchmark checkout, set `CRAFTGROUND` to the absolute path of that PCM-enabled checkout and run:
+
+```bash
+pixi run --locked env PYTHONPATH="$CRAFTGROUND/src:$PWD" \
+  python -m experiments.pcm_tone_demo --runtime "$CRAFTGROUND/minecraft/mc121" --device mps
+```
+
+Use `--device cuda` on a CUDA host with a working Minecraft display, or `--device cpu` for a CPU run. The script enables OpenAL loopback and prints training loss and held-out accuracy. Pass `--output path.json` to save those metrics. The demo exits with an error if the game sends no PCM or held-out accuracy is below 90%.
+
+Each machine recorded its own clips and trained locally with seed 0. Both runs started at 12/24 correct before training.
+
+| Machine | PyTorch device | Final training loss | Held-out accuracy |
+| --- | --- | ---: | ---: |
+| Mac Studio (Apple M3 Ultra) | `mps:0` | 0.00734 | 24/24 |
+| Ubuntu 24.04 (GeForce RTX 3060) | `cuda:0` | 0.00733 | 24/24 |
+
 ### Headless Linux
 Both simulators need a display that renders on the GPU. The conda GLEW in the CraftGround environment is a GLX build, so with an EGL-only GLFW it fails with `GLEW not initialized`. The checks on Ubuntu 24.04 used Xvfb with EGL builds of GLFW and GLEW (`-Dorg.lwjgl.glfw.libname=...` in `JAVA_TOOL_OPTIONS`, and `LD_PRELOAD` for GLEW). VirtualGL (below) is the other option; it was not re-checked with this version.
 
