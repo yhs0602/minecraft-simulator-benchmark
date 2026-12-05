@@ -62,20 +62,21 @@ Results are appended to `results/fps.csv` (`--output` to change it). Add `--wand
 
 SBX and JAX are not in the locked environments; the `sbx` loads need `sbx-rl` and `jax` installed on top.
 
-### PCM training demo (Minecraft 1.21)
+### PCM training demo (Minecraft 1.21, 26.2, and 26.3)
 
 [`experiments/pcm_tone_demo.py`](experiments/pcm_tone_demo.py) trains a linear classifier to distinguish two pitches of the same Minecraft note-block sound. Minecraft plays and records every example through OpenAL loopback. The model sees a normalized spectrum from 50 ms of 44.1 kHz, 16-bit stereo PCM in `obs["full"].audio_waveform`. The demo randomizes playback volume and records separate clips for training (48) and evaluation (24).
 
-Use a CraftGround checkout that includes [PCM capture from PR #115](https://github.com/yhs0602/CraftGround/pull/115) (`4b0cf28` or newer with PCM support). The locked CraftGround 2.9.1 package predates PCM capture. From the benchmark checkout, set `CRAFTGROUND` to the absolute path of that PCM-enabled checkout and run:
+Use a CraftGround checkout that includes PCM support from [PR #115](https://github.com/yhs0602/CraftGround/pull/115). Use `710b805` or a revision that includes it for 26.2 or 26.3. The locked CraftGround 2.9.1 package predates PCM capture. Set `CRAFTGROUND` to the absolute path of the PCM-enabled checkout and run from the benchmark checkout.
 
 ```bash
 pixi run --locked env PYTHONPATH="$CRAFTGROUND/src:$PWD" \
-  python -m experiments.pcm_tone_demo --runtime "$CRAFTGROUND/minecraft/mc121" --device mps
+  python -m experiments.pcm_tone_demo --mc-version 26.3 \
+  --runtime "$CRAFTGROUND/minecraft/mc263" --device mps
 ```
 
 Use `--device cuda` on a CUDA host with a working Minecraft display, or `--device cpu` for a CPU run. The script enables OpenAL loopback and prints training loss and held-out accuracy. Pass `--output path.json` to save those metrics. The demo exits with an error if the game sends no PCM or held-out accuracy is below 90%.
 
-Each machine recorded its own clips and trained locally with seed 0. Both runs started at 12/24 correct before training.
+The [Minecraft 26.3 report](results/pcm_mc263.md) records training and PCM on/off FPS on Mac Studio and RTX 3060. The original Minecraft 1.21 runs below each recorded their own clips, trained locally with seed 0, and started at 12/24 correct before training.
 
 | Machine | PyTorch device | Final training loss | Held-out accuracy |
 | --- | --- | ---: | ---: |
@@ -89,12 +90,13 @@ Each machine recorded its own clips and trained locally with seed 0. Both runs s
 ```bash
 pixi run --locked env PYTHONPATH="$CRAFTGROUND/src:$PWD" \
   python -m experiments.pcm_capture_benchmark \
-  --runtime "$CRAFTGROUND/minecraft/mc121" --output /tmp/pcm-benchmark.json
+  --mc-version 26.3 --runtime "$CRAFTGROUND/minecraft/mc263" \
+  --fps-only --output /tmp/pcm-benchmark.json
 ```
 
-Add `--music` to play Pigstep during each timing block. Use `--audio-only` to record the pitch and streaming probe without timing throughput. The probe compares a Python-paced 20 steps/s run with an unrestricted run. Both produce 50 ms of audio per observation, so accelerated captures can be concatenated and played at 44.1 kHz on the game timeline.
+Use `--music` in place of `--fps-only` to play Pigstep during each timing block. Use `--audio-only` to record the pitch and streaming probe without timing throughput. The probe compares a Python-paced 20 steps/s run with an unrestricted run. Both produce 50 ms of audio per observation, so accelerated captures can be concatenated and played at 44.1 kHz on the game timeline.
 
-Median FPS across six timing blocks per capture mode:
+Minecraft 1.21 median FPS across six timing blocks per capture mode.
 
 | Machine | Workload | PCM off | PCM on | FPS change |
 | --- | --- | ---: | ---: | ---: |

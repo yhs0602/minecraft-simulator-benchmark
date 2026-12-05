@@ -18,7 +18,9 @@ MIN_TONE_PEAK = 100 / 32768
 def read_pcm(observation):
     full = observation["full"]
     if not full.HasField("audio_waveform"):
-        raise RuntimeError("Minecraft 1.21 did not return PCM. Check OpenAL loopback.")
+        raise RuntimeError(
+            "Minecraft did not return PCM. Check the runtime and OpenAL loopback."
+        )
     audio = full.audio_waveform
     if (
         audio.sample_rate != SAMPLE_RATE
@@ -34,10 +36,17 @@ def read_pcm(observation):
 
 def record_note(env, action, pitch, volume):
     env.add_command("stopsound @p")
-    for _ in range(6):
+    quiet_frames = 0
+    for _ in range(40):
         observation, *_ = env.step(action)
-    if np.max(np.abs(read_pcm(observation))) >= MIN_TONE_PEAK:
-        raise RuntimeError("Expected a quiet PCM frame after stopping sound.")
+        if np.max(np.abs(read_pcm(observation))) < MIN_TONE_PEAK:
+            quiet_frames += 1
+            if quiet_frames == 6:
+                break
+        else:
+            quiet_frames = 0
+    else:
+        raise RuntimeError("PCM did not settle after stopping the previous sound.")
 
     env.add_command(
         "execute at @p run playsound minecraft:block.note_block.harp "
@@ -111,7 +120,14 @@ def train_classifier(train, test, device):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", choices=("cpu", "mps", "cuda"), default="cpu")
-    parser.add_argument("--runtime", type=Path, help="Minecraft 1.21 Gradle directory")
+    parser.add_argument(
+        "--mc-version", choices=("1.21", "26.2", "26.3"), default="1.21"
+    )
+    parser.add_argument(
+        "--runtime",
+        type=Path,
+        help="Override the installed runtime with a Gradle directory",
+    )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--output", type=Path, help="Write metrics as JSON")
@@ -133,7 +149,7 @@ def main():
 
     os.environ["CRAFTGROUND_AUDIO_LOOPBACK"] = "1"
     env = craftground.make(
-        mc_version="1.21",
+        mc_version=args.mc_version,
         env_path=str(args.runtime.resolve()) if args.runtime else None,
         port=args.port,
         verbose_gradle=args.verbose_gradle,
@@ -166,6 +182,7 @@ def main():
     if args.device == "cuda":
         metrics["gpu"] = torch.cuda.get_device_name()
     metrics["torch_version"] = str(torch.__version__)
+    metrics["minecraft_version"] = args.mc_version
     metrics["seed"] = args.seed
     result = json.dumps(metrics, indent=2)
     print(result)

@@ -1,0 +1,244 @@
+{
+  "craftground_revision": "710b80506183fbce951021925b82ba88e420c975",
+  "minecraft_version": "26.3",
+  "run_date": "2026-12-05",
+  "hosts": {
+    "mac_studio": {
+      "hardware": "Mac Studio, Apple M3 Ultra",
+      "os": "macOS 27.2.1",
+      "python": "3.11.15",
+      "opengl": "4.1 Metal - 91.7",
+      "device": "mps:0",
+      "training": {
+        "device": "mps:0",
+        "train_examples": 48,
+        "test_examples": 24,
+        "initial_train_loss": 0.6931471824645996,
+        "final_train_loss": 0.007219093386083841,
+        "initial_test_accuracy": 0.5,
+        "test_correct": 24,
+        "test_accuracy": 1.0,
+        "torch_version": "2.13.0",
+        "minecraft_version": "26.3",
+        "seed": 0
+      },
+      "throughput": {
+        "quiet": {
+          "minecraft_version": "26.3",
+          "music": false,
+          "steps_per_block": 2048,
+          "sessions": [
+            {
+              "session": 0,
+              "capture": false,
+              "fps": [
+                454.645,
+                446.102,
+                468.075
+              ]
+            },
+            {
+              "session": 1,
+              "capture": true,
+              "fps": [
+                424.163,
+                422.935,
+                462.179
+              ]
+            },
+            {
+              "session": 2,
+              "capture": true,
+              "fps": [
+                438.672,
+                458.548,
+                476.598
+              ]
+            },
+            {
+              "session": 3,
+              "capture": false,
+              "fps": [
+                469.4,
+                489.149,
+                497.214
+              ]
+            }
+          ],
+          "median_fps": {
+            "off": 468.737,
+            "on": 448.61
+          },
+          "fps_change_pct": -4.294
+        },
+        "music": {
+          "minecraft_version": "26.3",
+          "music": true,
+          "steps_per_block": 2048,
+          "sessions": [
+            {
+              "session": 0,
+              "capture": false,
+              "fps": [
+                487.95,
+                497.407,
+                513.736
+              ]
+            },
+            {
+              "session": 1,
+              "capture": true,
+              "fps": [
+                462.544,
+                461.081,
+                494.269
+              ]
+            },
+            {
+              "session": 2,
+              "capture": true,
+              "fps": [
+                438.81,
+                453.627,
+                489.06
+              ]
+            },
+            {
+              "session": 3,
+              "capture": false,
+              "fps": [
+                487.491,
+                493.213,
+                515.375
+              ]
+            }
+          ],
+          "median_fps": {
+            "off": 495.31,
+            "on": 461.812
+          },
+          "fps_change_pct": -6.763
+        }
+      }
+    },
+    "cuda_rtx3060": {
+      "hardware": "NVIDIA GeForce RTX 3060",
+      "os": "Ubuntu 24.04.5 LTS",
+      "python": "3.11.18",
+      "opengl": "3.3.0 NVIDIA 620.70.06",
+      "device": "cuda:0",
+      "training": {
+        "device": "cuda:0",
+        "train_examples": 48,
+        "test_examples": 24,
+        "initial_train_loss": 0.6931471824645996,
+        "final_train_loss": 0.007205008063465357,
+        "initial_test_accuracy": 0.5,
+        "test_correct": 24,
+        "test_accuracy": 1.0,
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "torch_version": "2.11.0+cu128",
+        "minecraft_version": "26.3",
+        "seed": 0
+      },
+      "throughput": {
+        "quiet": {
+          "minecraft_version": "26.3",
+          "music": false,
+          "steps_per_block": 2048,
+          "sessions": [
+            {
+              "session": 0,
+              "capture": false,
+              "fps": [
+                743.037,
+                776.498,
+                824.456
+              ]
+            },
+            {
+              "session": 1,
+              "capture": true,
+              "fps": [
+                634.308,
+                676.136,
+                756.145
+              ]
+            },
+            {
+              "session": 2,
+              "capture": true,
+              "fps": [
+                673.382,
+                697.042,
+                762.499
+              ]
+            },
+            {
+              "session": 3,
+              "capture": false,
+              "fps": [
+                720.955,
+                766.68,
+                821.791
+              ]
+            }
+          ],
+          "median_fps": {
+            "off": 771.589,
+            "on": 686.589
+          },
+          "fps_change_pct": -11.016
+        },
+        "music": {
+          "minecraft_version": "26.3",
+          "music": true,
+          "steps_per_block": 2048,
+          "sessions": [
+            {
+              "session": 0,
+              "capture": false,
+              "fps": [
+                718.44,
+                772.986,
+                825.693
+              ]
+            },
+            {
+              "session": 1,
+              "capture": true,
+              "fps": [
+                650.026,
+                671.028,
+                709.412
+              ]
+            },
+            {
+              "session": 2,
+              "capture": true,
+              "fps": [
+                640.76,
+                673.314,
+                711.838
+              ]
+            },
+            {
+              "session": 3,
+              "capture": false,
+              "fps": [
+                737.108,
+                788.214,
+                826.965
+              ]
+            }
+          ],
+          "median_fps": {
+            "off": 780.6,
+            "on": 672.171
+          },
+          "fps_change_pct": -13.891
+        }
+      }
+    }
+  }
+}

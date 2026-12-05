@@ -19,10 +19,10 @@ PEAK_THRESHOLD = 100
 MUSIC = "minecraft:music_disc.pigstep"
 
 
-def start_env(runtime, port, capture):
+def start_env(runtime, mc_version, port, capture):
     os.environ["CRAFTGROUND_AUDIO_LOOPBACK"] = str(int(capture))
     return craftground.make(
-        mc_version="1.21",
+        mc_version=mc_version,
         env_path=str(runtime),
         port=port,
         initial_env_config=craftground.InitialEnvironmentConfig(
@@ -135,6 +135,9 @@ def audio_probe(env, action, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
+    parser.add_argument(
+        "--mc-version", choices=("1.21", "26.2", "26.3"), default="1.21"
+    )
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument(
         "--steps", type=int, default=2048, help="Steps per timing block"
@@ -147,6 +150,9 @@ def main():
     workload.add_argument(
         "--audio-only", action="store_true", help="Skip the throughput benchmark"
     )
+    workload.add_argument(
+        "--fps-only", action="store_true", help="Skip the pitch and timing probe"
+    )
     args = parser.parse_args()
     if args.steps < 1:
         parser.error("--steps must be positive")
@@ -154,7 +160,9 @@ def main():
 
     action = no_op()
     if args.audio_only:
-        env = start_env(args.runtime.resolve(), args.port, capture=True)
+        env = start_env(
+            args.runtime.resolve(), args.mc_version, args.port, capture=True
+        )
         try:
             env.reset(seed=0)
             results = audio_probe(env, action, args.output)
@@ -166,7 +174,7 @@ def main():
     sessions = []
     audio = []
     for session, capture in enumerate((False, True, True, False)):
-        env = start_env(args.runtime.resolve(), args.port, capture)
+        env = start_env(args.runtime.resolve(), args.mc_version, args.port, capture)
         try:
             env.reset(seed=0)
             full, _ = measure_steps(env, action, 2048)
@@ -196,7 +204,7 @@ def main():
             entry = {"session": session, "capture": capture, "fps": blocks}
             sessions.append(entry)
             print(json.dumps(entry), flush=True)
-            if session == 2 and not args.music:
+            if session == 2 and not (args.music or args.fps_only):
                 audio = audio_probe(env, action, args.output)
         finally:
             env.close()
@@ -208,6 +216,7 @@ def main():
         for capture in (False, True)
     }
     result = {
+        "minecraft_version": args.mc_version,
         "music": args.music,
         "steps_per_block": args.steps,
         "sessions": sessions,
