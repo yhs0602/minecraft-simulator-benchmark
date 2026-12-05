@@ -22,6 +22,8 @@ On both hosts, held-out accuracy rose from 12/24 to 24/24. Initial training loss
 
 FPS is comparable between capture modes within each host and workload. The [run data](pcm_mc263.json) contains all timing blocks and training metrics.
 
+The [PCM profile](pcm_mc263_profile.md) measures the OpenAL, socket, protobuf, and RGB readback costs separately.
+
 ## Method
 
 - Both hosts used Minecraft 26.3 with OpenGL and RAW observations over a local socket. The Linux worker rendered offscreen through SDL on the RTX 3060.
