@@ -62,6 +62,51 @@ Results are appended to `results/fps.csv` (`--output` to change it). Add `--wand
 
 SBX and JAX are not in the locked environments; the `sbx` loads need `sbx-rl` and `jax` installed on top.
 
+### PCM training demo (Minecraft 1.21, 26.2, and 26.3)
+
+[`experiments/pcm_tone_demo.py`](experiments/pcm_tone_demo.py) trains a linear classifier to distinguish two pitches of the same Minecraft note-block sound. Minecraft plays and records every example through OpenAL loopback. The model sees a normalized spectrum from 50 ms of 44.1 kHz, 16-bit stereo PCM in `obs["full"].audio_waveform`. The demo randomizes playback volume and records separate clips for training (48) and evaluation (24).
+
+Use a CraftGround checkout that includes PCM support from [PR #115](https://github.com/yhs0602/CraftGround/pull/115). Use `710b805` or a revision that includes it for 26.2 or 26.3. The locked CraftGround 2.9.1 package predates PCM capture. Set `CRAFTGROUND` to the absolute path of the PCM-enabled checkout and run from the benchmark checkout.
+
+```bash
+pixi run --locked env PYTHONPATH="$CRAFTGROUND/src:$PWD" \
+  python -m experiments.pcm_tone_demo --mc-version 26.3 \
+  --runtime "$CRAFTGROUND/minecraft/mc263" --device mps
+```
+
+Use `--device cuda` on a CUDA host with a working Minecraft display, or `--device cpu` for a CPU run. The script enables OpenAL loopback and prints training loss and held-out accuracy. Pass `--output path.json` to save those metrics. The demo exits with an error if the game sends no PCM or held-out accuracy is below 90%.
+
+The [Minecraft 26.3 report](results/pcm_mc263.md) records training and PCM on/off FPS on Mac Studio and RTX 3060. The original Minecraft 1.21 runs below each recorded their own clips, trained locally with seed 0, and started at 12/24 correct before training.
+
+| Machine | PyTorch device | Final training loss | Held-out accuracy |
+| --- | --- | ---: | ---: |
+| Mac Studio (Apple M3 Ultra) | `mps:0` | 0.00734 | 24/24 |
+| Ubuntu 24.04 (GeForce RTX 3060) | `cuda:0` | 0.00733 | 24/24 |
+
+#### Capture overhead and timing
+
+[`experiments/pcm_capture_benchmark.py`](experiments/pcm_capture_benchmark.py) measures end-to-end `env.step()` throughput on a stationary 64×64 RAW/socket scene. It starts four fresh clients in capture-off, capture-on, capture-on, capture-off order. Each client warms up for 2,048 steps, then runs three timed blocks of 2,048 steps. The comparison includes mixing, serialization, transport and Python parsing, with no model training during timing. Each enabled observation adds 8,820 bytes of PCM plus metadata.
+
+```bash
+pixi run --locked env PYTHONPATH="$CRAFTGROUND/src:$PWD" \
+  python -m experiments.pcm_capture_benchmark \
+  --mc-version 26.3 --runtime "$CRAFTGROUND/minecraft/mc263" \
+  --fps-only --output /tmp/pcm-benchmark.json
+```
+
+Use `--music` in place of `--fps-only` to play Pigstep during each timing block. Use `--audio-only` to record the pitch and streaming probe without timing throughput. The probe compares a Python-paced 20 steps/s run with an unrestricted run. Both produce 50 ms of audio per observation, so accelerated captures can be concatenated and played at 44.1 kHz on the game timeline.
+
+Minecraft 1.21 median FPS across six timing blocks per capture mode.
+
+| Machine | Workload | PCM off | PCM on | FPS change |
+| --- | --- | ---: | ---: | ---: |
+| Mac Studio (M3 Ultra) | No scripted audio | 647.3 | 634.7 | −2.0% |
+| Mac Studio (M3 Ultra) | Pigstep | 649.1 | 606.2 | −6.6% |
+| Ubuntu 24.04 (RTX 3060 host) | No scripted audio | 809.9 | 750.3 | −7.3% |
+| Ubuntu 24.04 (RTX 3060 host) | Pigstep | 824.4 | 721.0 | −12.5% |
+
+The paced and unrestricted probes ran at about 17 and 529 steps/s on the Mac and 20 and 363 steps/s on Linux. In both cases the world advanced one tick per observation. The same note at in-game pitch settings 0.5, 1 and 2 measured about 185, 370 and 740 Hz, with less than 0.01 Hz difference between the paced and unrestricted runs. The first four seconds of Pigstep had no quiet 50 ms blocks after onset, and the paced and unrestricted PCM waveforms had cosine similarity above 0.99999 on each host. These tests cover a stationary source and the beginning of one streamed track. They do not measure spatial rendering or event-to-observation latency under load.
+
 ### Headless Linux
 Both simulators need a display that renders on the GPU. The conda GLEW in the CraftGround environment is a GLX build, so with an EGL-only GLFW it fails with `GLEW not initialized`. The checks on Ubuntu 24.04 used Xvfb with EGL builds of GLFW and GLEW (`-Dorg.lwjgl.glfw.libname=...` in `JAVA_TOOL_OPTIONS`, and `LD_PRELOAD` for GLEW). VirtualGL (below) is the other option; it was not re-checked with this version.
 
