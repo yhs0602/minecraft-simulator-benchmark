@@ -82,6 +82,29 @@ Each machine recorded its own clips and trained locally with seed 0. Both runs s
 | Mac Studio (Apple M3 Ultra) | `mps:0` | 0.00734 | 24/24 |
 | Ubuntu 24.04 (GeForce RTX 3060) | `cuda:0` | 0.00733 | 24/24 |
 
+#### Capture overhead and timing
+
+[`experiments/pcm_capture_benchmark.py`](experiments/pcm_capture_benchmark.py) measures end-to-end `env.step()` throughput on a stationary 64×64 RAW/socket scene. It starts four fresh clients in capture-off, capture-on, capture-on, capture-off order. Each client warms up for 2,048 steps, then runs three timed blocks of 2,048 steps. The comparison includes mixing, serialization, transport and Python parsing, with no model training during timing. Each enabled observation adds 8,820 bytes of PCM plus metadata.
+
+```bash
+pixi run --locked env PYTHONPATH="$CRAFTGROUND/src:$PWD" \
+  python -m experiments.pcm_capture_benchmark \
+  --runtime "$CRAFTGROUND/minecraft/mc121" --output /tmp/pcm-benchmark.json
+```
+
+Add `--music` to play Pigstep during each timing block. Use `--audio-only` to record the pitch and streaming probe without timing throughput. The probe compares a Python-paced 20 steps/s run with an unrestricted run. Both produce 50 ms of audio per observation, so accelerated captures can be concatenated and played at 44.1 kHz on the game timeline.
+
+Median FPS across six timing blocks per capture mode:
+
+| Machine | Workload | PCM off | PCM on | FPS change |
+| --- | --- | ---: | ---: | ---: |
+| Mac Studio (M3 Ultra) | No scripted audio | 647.3 | 634.7 | −2.0% |
+| Mac Studio (M3 Ultra) | Pigstep | 649.1 | 606.2 | −6.6% |
+| Ubuntu 24.04 (RTX 3060 host) | No scripted audio | 809.9 | 750.3 | −7.3% |
+| Ubuntu 24.04 (RTX 3060 host) | Pigstep | 824.4 | 721.0 | −12.5% |
+
+The paced and unrestricted probes ran at about 17 and 529 steps/s on the Mac and 20 and 363 steps/s on Linux. In both cases the world advanced one tick per observation. The same note at in-game pitch settings 0.5, 1 and 2 measured about 185, 370 and 740 Hz, with less than 0.01 Hz difference between the paced and unrestricted runs. The first four seconds of Pigstep had no quiet 50 ms blocks after onset, and the paced and unrestricted PCM waveforms had cosine similarity above 0.99999 on each host. These tests cover a stationary source and the beginning of one streamed track. They do not measure spatial rendering or event-to-observation latency under load.
+
 ### Headless Linux
 Both simulators need a display that renders on the GPU. The conda GLEW in the CraftGround environment is a GLX build, so with an EGL-only GLFW it fails with `GLEW not initialized`. The checks on Ubuntu 24.04 used Xvfb with EGL builds of GLFW and GLEW (`-Dorg.lwjgl.glfw.libname=...` in `JAVA_TOOL_OPTIONS`, and `LD_PRELOAD` for GLEW). VirtualGL (below) is the other option; it was not re-checked with this version.
 
